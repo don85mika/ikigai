@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Икигай</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: two-pane workbench, editor left, sticky diagram + reading right; stacks on phones */
+:root{
+  --bg:#f3f4f7; --panel:#ffffff; --ink:#1c2233; --muted:#5f6679; --line:#dfe2ea; --soft:#eceef4;
+  --accent:#2d3e8c; --accent-ink:#ffffff; --warn:#a04a12; --ok:#1f7a4d;
+  --c-love:#d9486f; --c-good:#2f7fd0; --c-needs:#2e9c67; --c-paid:#d98b1c;
+  --display:"Unbounded","Manrope",system-ui,sans-serif;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11141b; --panel:#191d27; --ink:#e7e9f0; --muted:#9aa1b4; --line:#2b3140; --soft:#222837;
+  --accent:#8ea2ff; --accent-ink:#0f1320; --warn:#f0a06a; --ok:#6fd1a0;
+  --c-love:#ff6f93; --c-good:#5aa6f2; --c-needs:#4cc68b; --c-paid:#f2aa45; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11141b; --panel:#191d27; --ink:#e7e9f0; --muted:#9aa1b4; --line:#2b3140; --soft:#222837;
+  --accent:#8ea2ff; --accent-ink:#0f1320; --warn:#f0a06a; --ok:#6fd1a0;
+  --c-love:#ff6f93; --c-good:#5aa6f2; --c-needs:#4cc68b; --c-paid:#f2aa45; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+.wrap{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-family:var(--display);font-weight:700;font-size:28px;letter-spacing:.01em;margin:0;line-height:1.1}
+h1 small{display:block;font-family:var(--body);font-weight:500;font-size:14px;color:var(--muted);letter-spacing:0;margin-top:6px}
+h2{font-family:var(--display);font-weight:500;font-size:15px;margin:0;letter-spacing:.02em}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.sticky{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:900px){.sticky{position:static;order:-1}}
+label.lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+input[type=text],input[type=password],input[type=url],textarea,select{
+  font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:110px}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 13px;font-weight:600}
+button:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.primary:hover{filter:brightness(1.08)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.ghost{background:transparent;border-color:transparent;color:var(--muted);padding:6px 8px}
+button.ghost:hover{color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:9px;align-self:flex-start;flex-wrap:wrap}
+.tabs button{border:none;background:transparent;padding:7px 14px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px}
+/* circle toggles */
+.tog{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1.5px solid var(--line);background:transparent;color:var(--muted)}
+.tog .dot{width:9px;height:9px;border-radius:50%;background:var(--cc);opacity:.45}
+.tog[aria-pressed="true"]{border-color:var(--cc);color:var(--ink);background:color-mix(in srgb,var(--cc) 14%,transparent)}
+.tog[aria-pressed="true"] .dot{opacity:1}
+.tog.sm{padding:3px 8px;font-size:12px}
+.items{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.item input{border:none;background:transparent;padding:2px 0;font-weight:600}
+.item .row{gap:5px}
+.item .meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.ai-badge{font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 5px}
+.zone-tag{font-size:12px;color:var(--muted);margin-left:auto}
+details.q{border-top:1px solid var(--line);padding-top:10px}
+details.q summary{cursor:pointer;font-weight:600}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.qgrid div{font-size:13px;color:var(--muted)}
+.qgrid b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+.qgrid ul{margin:0;padding-left:18px}
+/* diagram */
+.diagram{width:100%;max-width:620px;margin:0 auto;aspect-ratio:1/1}
+.diagram svg{width:100%;height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;background:var(--cc)}
+.statement{font-family:var(--display);font-weight:500;font-size:17px;line-height:1.45;min-height:90px}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.zone{border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.zone h3{margin:0;font-size:14px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.zone h3 em{font-style:normal;font-weight:500;color:var(--muted);font-size:12px}
+.zone p{margin:2px 0 6px;font-size:12.5px;color:var(--muted)}
+.zone ul{margin:0;padding-left:18px;font-size:13.5px}
+.zone.center{border-color:var(--accent);border-width:1.5px}
+.dirs{display:flex;flex-direction:column;gap:10px;margin:0;padding:0;list-style:none}
+.dirs li{border-left:3px solid var(--accent);padding:2px 0 2px 12px}
+.dirs b{display:block}
+.dirs span{display:block;font-size:13.5px;color:var(--muted)}
+.status{font-size:13.5px;padding:9px 12px;border-radius:8px;background:var(--soft)}
+.status.err{color:var(--warn)}
+.status.ok{color:var(--ok)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.check{display:flex;gap:8px;align-items:flex-start;font-size:13.5px}
+.check input{margin-top:4px}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-1px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>Икигай<small>Карта смысла из ваших личных данных: что вы любите, что умеете, что нужно миру и за что платят</small></h1>
+    <div class="row">
+      <button id="btnSvg" type="button">Скачать SVG</button>
+      <button id="btnPng" type="button">Скачать PNG</button>
+      <button id="btnJson" type="button">Сохранить данные</button>
+      <label class="row" style="gap:0"><span class="sr">Загрузить данные</span>
+        <button id="btnLoad" type="button">Загрузить</button>
+        <input id="fileIn" type="file" accept=".json,application/json" hidden>
+      </label>
+    </div>
+  </header>
+
+  <div id="exampleBanner" class="banner" hidden>
+    <span>Сейчас открыт <b>пример</b> вымышленного человека, чтобы было видно, как работает карта.</span>
+    <button id="btnClear" type="button" class="primary">Очистить и начать своё</button>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tabData" aria-selected="true">Мои данные</button>
+        <button type="button" role="tab" id="tabAi" aria-selected="false">ИИ-модель</button>
+      </div>
+
+      <section class="panel" id="paneData">
+        <div class="field">
+          <label class="lbl" for="name">Имя</label>
+          <input type="text" id="name" placeholder="Как вас зовут">
+        </div>
+        <div class="field">
+          <label class="lbl" for="about">О себе</label>
+          <textarea id="about" rows="6" placeholder="Возраст, образование, опыт работы, навыки, хобби, ценности, за что вас благодарят, что раздражает в мире, о чём мечтаете…"></textarea>
+          <p class="hint">Свободный текст. ИИ-модель использует его, чтобы предложить элементы для кругов.</p>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="newItem">Добавить элемент</label>
+          <input type="text" id="newItem" placeholder="Например: объяснять сложное простыми словами">
+          <div class="row" id="newTogs"></div>
+          <div class="row"><button type="button" class="primary" id="btnAdd">Добавить</button><span class="hint" id="addHint"></span></div>
+        </div>
+
+        <div class="field">
+          <div class="row" style="justify-content:space-between"><label class="lbl">Элементы (<span id="count">0</span>)</label>
+            <span class="hint">Отметьте все круги, к которым относится элемент</span></div>
+          <ul class="items" id="items"></ul>
+        </div>
+
+        <details class="q">
+          <summary>Вопросы для размышления</summary>
+          <div class="qgrid" id="questions"></div>
+        </details>
+      </section>
+
+      <section class="panel" id="paneAi" hidden>
+        <h2>Подключение ИИ-модели</h2>
+        <div class="field">
+          <label class="lbl" for="provider">Поставщик</label>
+          <select id="provider"></select>
+          <p class="hint" id="provHint"></p>
+        </div>
+        <div id="extFields" class="grid2">
+          <div class="field" id="fBase"><label class="lbl" for="baseUrl">Адрес API</label><input type="url" id="baseUrl" placeholder="https://api.openai.com/v1"></div>
+          <div class="field"><label class="lbl" for="model">Модель</label><input type="text" id="model" placeholder="gpt-4o-mini"></div>
+          <div class="field" id="fKey" style="grid-column:1/-1"><label class="lbl" for="apiKey">API-ключ</label><input type="password" id="apiKey" autocomplete="off" placeholder="sk-…">
+            <label class="check"><input type="checkbox" id="rememberKey"> <span>Запомнить ключ в этом браузере. Ключ хранится только у вас и отправляется напрямую поставщику.</span></label></div>
+        </div>
+        <div id="artifactNote" class="status" hidden></div>
+        <div class="row">
+          <button type="button" class="primary" id="btnSuggest">Предложить элементы</button>
+          <button type="button" id="btnStatement">Сформулировать икигай</button>
+          <button type="button" class="ghost" id="btnTest">Проверить связь</button>
+        </div>
+        <div id="aiStatus" class="status" hidden></div>
+        <details class="q">
+          <summary>Как это работает</summary>
+          <p class="hint" style="margin-top:8px">Модель получает текст «О себе» и ваши элементы, а возвращает новые элементы с кругами, формулировку икигай и направления. Новые элементы помечаются меткой ИИ, их можно править или удалять. Подходят любые OpenAI-совместимые API (OpenAI, OpenRouter, Groq, Gemini, локальные Ollama и LM Studio), а также Anthropic.</p>
+        </details>
+      </section>
+    </div>
+
+    <div class="col sticky">
+      <section class="panel">
+        <div class="diagram" id="diagram" aria-label="Диаграмма икигай" role="img"></div>
+        <div class="legend" id="legend"></div>
+      </section>
+      <section class="panel">
+        <div class="field">
+          <label class="lbl" for="statement">Моё икигай</label>
+          <textarea id="statement" class="statement" placeholder="Одна-две фразы о том, где сходятся все четыре круга. Напишите сами или нажмите «Сформулировать икигай» на вкладке ИИ-модели."></textarea>
+        </div>
+        <div id="dirsWrap" class="field" hidden>
+          <label class="lbl">Направления от ИИ</label>
+          <ul class="dirs" id="dirs"></ul>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Зоны</h2>
+        <div class="zones" id="zones"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const STORE="ikigai.v1", KEYSTORE="ikigai.key";
+const CIRCLES=[
+  {k:"love", bit:1, name:"Что я люблю",            short:"Люблю",      v:"--c-love"},
+  {k:"good", bit:2, name:"В чём я хорош",          short:"Умею",       v:"--c-good"},
+  {k:"needs",bit:4, name:"Что нужно миру",         short:"Нужно миру", v:"--c-needs"},
+  {k:"paid", bit:8, name:"За что могут платить",   short:"Платят",     v:"--c-paid"}];
+const BY=Object.fromEntries(CIRCLES.map(c=>[c.k,c]));
+const ZONES={
+  15:{name:"Икигай", note:"Всё сходится: любите, умеете, это нужно и за это платят"},
+  3:{name:"Страсть", note:"Люблю и умею"},
+  5:{name:"Миссия", note:"Люблю и это нужно миру"},
+  12:{name:"Призвание", note:"Нужно миру и за это платят"},
+  10:{name:"Профессия", note:"Умею и за это платят"},
+  7:{name:"Восторг без достатка", note:"Люблю, умею, нужно миру, но пока не платят"},
+  11:{name:"Удовлетворение без пользы", note:"Люблю, умею, платят, но нет ощущения нужности"},
+  13:{name:"Восторг без уверенности", note:"Люблю, нужно, платят, но не хватает умения"},
+  14:{name:"Комфорт без радости", note:"Умею, нужно, платят, но нет любви к делу"},
+  1:{name:"Только люблю", note:"Хобби и радости"},
+  2:{name:"Только умею", note:"Навыки, которые пока ни к чему не привязаны"},
+  4:{name:"Только нужно миру", note:"Проблемы, которые вас трогают"},
+  8:{name:"Только платят", note:"Источники дохода"},
+  9:{name:"Люблю и платят", note:"Круги не соседние, на схеме эта пара не показывается"},
+  6:{name:"Умею и нужно миру", note:"Круги не соседние, на схеме эта пара не показывается"}};
+const ZONE_ORDER=[15,3,5,10,12,7,11,13,14,1,2,4,8,9,6];
+const QUESTIONS={
+  love:["Чем вы занимаетесь, забывая о времени?","О чём можете говорить часами?","Что делали бы бесплатно?"],
+  good:["За что вас хвалят и благодарят?","Чему вы учили других?","Что у вас получается легче, чем у остальных?"],
+  needs:["Какие проблемы в мире вас задевают?","Чего не хватает людям вокруг вас?","Каким вы хотите оставить мир?"],
+  paid:["За что вам уже платили?","Какие ваши навыки востребованы на рынке?","За что люди готовы платить в вашей сфере?"]};
+
+const EXAMPLE={example:true,name:"Анна (пример)",
+  about:"32 года, продуктовый дизайнер, 8 лет в IT. Люблю рисовать, ходить в горы, читать научпоп. Часто объясняю коллегам сложные вещи, веду курс для начинающих дизайнеров. Беспокоит, что пожилым людям трудно пользоваться цифровыми сервисами. Хочу больше пользы и меньше рутины.",
+  statement:"Помогать людям осваивать технологии: проектировать понятные сервисы и учить этому других дизайнеров.",
+  items:[
+   {t:"Наставничество начинающих дизайнеров",c:["love","good","needs","paid"]},
+   {t:"Объяснять сложное простыми словами",c:["love","good","needs"]},
+   {t:"Рисовать и иллюстрировать",c:["love","good"]},
+   {t:"Помогать людям учиться",c:["love","needs"]},
+   {t:"Проектирование интерфейсов",c:["good","paid"]},
+   {t:"Управление проектами",c:["good","paid"]},
+   {t:"Консалтинг по UX",c:["good","needs","paid"]},
+   {t:"Исследования пользователей",c:["needs","paid"]},
+   {t:"Доступные сервисы для пожилых",c:["needs"]},
+   {t:"Походы в горы",c:["love"]},
+   {t:"Научно-популярные книги",c:["love"]},
+   {t:"Фриланс-заказы на лендинги",c:["paid"]}],
+  directions:[]};
+
+const PROVIDERS=[
+  {id:"builtin",  name:"Claude, встроенный в страницу", kind:"builtin", hint:"Работает без ключа на опубликованной странице. При первом запросе попросит разрешение."},
+  {id:"openai",   name:"OpenAI", kind:"openai", base:"https://api.openai.com/v1", model:"gpt-4o-mini", hint:"Ключ: platform.openai.com → API keys."},
+  {id:"anthropic",name:"Anthropic (Claude по своему ключу)", kind:"anthropic", base:"https://api.anthropic.com/v1", model:"claude-sonnet-5-5", hint:"Ключ: console.anthropic.com → API keys."},
+  {id:"gemini",   name:"Google Gemini", kind:"openai", base:"https://generativelanguage.googleapis.com/v1beta/openai", model:"gemini-2.0-flash", hint:"Ключ: aistudio.google.com → Get API key."},
+  {id:"openrouter",name:"OpenRouter", kind:"openai", base:"https://openrouter.ai/api/v1", model:"openai/gpt-4o-mini", hint:"Один ключ для сотен моделей: openrouter.ai/keys."},
+  {id:"groq",     name:"Groq", kind:"openai", base:"https://api.groq.com/openai/v1", model:"llama-3.3-70b-versatile", hint:"Ключ: console.groq.com/keys."},
+  {id:"ollama",   name:"Ollama (на вашем компьютере)", kind:"openai", base:"http://localhost:11434/v1", model:"llama3.1", nokey:true, hint:"Запустите Ollama с переменной OLLAMA_ORIGINS=* , чтобы браузер мог к ней обращаться."},
+  {id:"lmstudio", name:"LM Studio (на вашем компьютере)", kind:"openai", base:"http://localhost:1234/v1", model:"local-model", nokey:true, hint:"Включите сервер и CORS в настройках LM Studio."},
+  {id:"custom",   name:"Другой OpenAI-совместимый API", kind:"openai", base:"", model:"", hint:"Любой сервис с методом /chat/completions."}];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const maskOf=c=>c.reduce((m,k)=>m|(BY[k]?BY[k].bit:0),0);
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+let S; // state
+function blank(){return {example:false,name:"",about:"",statement:"",items:[],directions:[],ai:{provider:"builtin",base:"",model:""}}}
+function normalize(o){
+  const s=Object.assign(blank(),o||{});
+  s.items=(s.items||[]).filter(i=>i&&i.t).map(i=>({id:i.id||uid(),t:String(i.t),c:(i.c||[]).filter(k=>BY[k]),ai:!!i.ai}));
+  s.directions=Array.isArray(s.directions)?s.directions:[];
+  s.ai=Object.assign({provider:"builtin",base:"",model:""},s.ai||{});
+  return s;
+}
+function load(){
+  try{const raw=localStorage.getItem(STORE); if(raw) return normalize(JSON.parse(raw));}catch(e){}
+  return normalize(JSON.parse(JSON.stringify(EXAMPLE)));
+}
+let saveT;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(STORE,JSON.stringify(S))}catch(e){}},250)}
+
+/* ---------- geometry ---------- */
+const W=600, R=172, D=114, CX=300, CY=300;
+const CENTERS={love:[CX,CY-D],good:[CX-D,CY],needs:[CX+D,CY],paid:[CX,CY+D]};
+const CENT=(function(){ // centroid of each visible zone by sampling
+  const acc={};
+  for(let y=0;y<W;y+=3)for(let x=0;x<W;x+=3){
+    let m=0;for(const c of CIRCLES){const [a,b]=CENTERS[c.k];if((x-a)**2+(y-b)**2<R*R)m|=c.bit}
+    if(!m)continue;(acc[m]=acc[m]||[0,0,0]);acc[m][0]+=x;acc[m][1]+=y;acc[m][2]++;
+  }
+  const out={};for(const m in acc)out[m]=[acc[m][0]/acc[m][2],acc[m][1]/acc[m][2],acc[m][2]];
+  return out;})();
+// per zone: [max text lines, chars per line]
+const CAP={1:[7,26],8:[7,26],2:[10,13],4:[10,13],3:[4,17],5:[4,17],10:[4,17],12:[4,17],15:[3,14]};
+function wrap(t,n){const w=t.split(/\s+/);const out=[];let cur="";
+  for(const x of w){if(!cur)cur=x;else if((cur+" "+x).length<=n)cur+=" "+x;else{out.push(cur);cur=x}}
+  if(cur)out.push(cur);return out.map(l=>l.length>n?l.slice(0,n-1)+"…":l);}
+const trunc=(s,n)=>s.length>n?s.slice(0,n-1).trimEnd()+"…":s;
+
+function palette(){
+  const cs=getComputedStyle(document.documentElement);const g=v=>cs.getPropertyValue(v).trim();
+  return {bg:g("--panel"),ink:g("--ink"),muted:g("--muted"),accent:g("--accent"),love:g("--c-love"),good:g("--c-good"),needs:g("--c-needs"),paid:g("--c-paid")};
+}
+const LIGHT={bg:"#ffffff",ink:"#1c2233",muted:"#5f6679",accent:"#2d3e8c",love:"#d9486f",good:"#2f7fd0",needs:"#2e9c67",paid:"#d98b1c"};
+
+function svgString(P,forExport){
+  const groups={};for(const it of S.items){const m=maskOf(it.c);if(!m)continue;(groups[m]=groups[m]||[]).push(it)}
+  const F='font-family="Manrope, Segoe UI, Arial, sans-serif"';
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-28 -28 ${W+56} ${W+56+(forExport?70:0)}" ${F}>`;
+  if(forExport)s+=`<rect x="-28" y="-28" width="${W+56}" height="${W+126}" fill="${P.bg}"/>`;
+  // circles
+  for(const c of CIRCLES){const [a,b]=CENTERS[c.k];
+    s+=`<circle cx="${a}" cy="${b}" r="${R}" fill="${P[c.k]}" fill-opacity="0.2" stroke="${P[c.k]}" stroke-opacity="0.85" stroke-width="1.6"/>`;}
+  // outer circle names along the outside
+  const outer={love:[CX,CY-D-R-10,0],paid:[CX,CY+D+R+20,0],good:[CX-D-R-10,CY,-90],needs:[CX+D+R+10,CY,90]};
+  for(const c of CIRCLES){const [x,y,rot]=outer[c.k];
+    s+=`<text x="${x}" y="${y}" text-anchor="middle" ${rot?`transform="rotate(${rot} ${x} ${y})"`:""} font-size="13" font-weight="700" fill="${P[c.k]}" letter-spacing="0.6">${esc(c.name.toUpperCase())}</text>`;}
+  // zones
+  for(const m of [1,2,4,8,3,5,10,12,15]){
+    const z=CENT[m];if(!z)continue;const [cx,cy]=z;const list=groups[m]||[];const [cap,len]=CAP[m];
+    const named=ZONES[m]&&[3,5,10,12,15].includes(m);
+    const lines=[];
+    if(named)lines.push({t:ZONES[m].name.toUpperCase(),bold:true,size:m===15?15:11.5,color:m===15?P.accent:P.ink});
+    let used=0,shownN=0;
+    for(const it of list){let w=wrap(it.t,len);if(w.length>3)w=[w[0],w[1],trunc(w.slice(2).join(" "),len)];
+      if(used+w.length>cap)break;w.forEach((l,i)=>lines.push({t:l,full:it.t,size:11,color:P.ink,gap:i===0&&shownN>0}));used+=w.length;shownN++}
+    if(list.length>shownN)lines.push({t:`ещё ${list.length-shownN}`,size:10.5,color:P.muted,gap:true});
+    if(!lines.length)continue;
+    const lh=13,gp=4;const total=lines.reduce((h,l,i)=>h+(i?lh+(l.gap?gp:0):0),0);let y=cy-total/2+4;
+    if(m===15){s+=`<circle cx="${CX}" cy="${CY}" r="${list.length?54:32}" fill="${P.bg}" fill-opacity="0.85" stroke="${P.accent}" stroke-width="1.4"/>`;}
+    lines.forEach((l,i)=>{if(i)y+=lh+(l.gap?gp:0);
+      s+=`<text x="${cx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="${l.size}" ${l.bold?'font-weight="800" letter-spacing="0.8"':'font-weight="500"'} fill="${l.color}">${l.full?`<title>${esc(l.full)}</title>`:""}${esc(l.t)}</text>`;
+      });
+  }
+  // triple zones: count badges
+  for(const m of [7,11,13,14]){const z=CENT[m];const n=(groups[m]||[]).length;if(!z||!n)continue;
+    s+=`<g><title>${esc(ZONES[m].name)}: ${esc(groups[m].map(i=>i.t).join(", "))}</title><circle cx="${z[0].toFixed(1)}" cy="${z[1].toFixed(1)}" r="9" fill="${P.ink}"/><text x="${z[0].toFixed(1)}" y="${(z[1]+3.8).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="${P.bg}">${n}</text></g>`;}
+  if(forExport){
+    const who=S.name?esc(S.name):"";
+    s+=`<text x="${CX}" y="${W+40}" text-anchor="middle" font-size="15" font-weight="700" fill="${P.ink}">Икигай${who?" · "+who:""}</text>`;
+    if(S.statement){const st=trunc(S.statement.replace(/\s+/g," "),110);s+=`<text x="${CX}" y="${W+64}" text-anchor="middle" font-size="12" fill="${P.muted}">${esc(st)}</text>`}
+  }
+  return s+"</svg>";
+}
+
+/* ---------- render ---------- */
+function renderDiagram(){$("diagram").innerHTML=svgString(palette(),false)}
+function togBtn(c,on,sm){return `<button type="button" class="tog${sm?" sm":""}" style="--cc:var(${c.v})" data-k="${c.k}" aria-pressed="${on?"true":"false"}"><span class="dot"></span>${esc(c.short)}</button>`}
+let newSel=new Set();
+function renderNewTogs(){$("newTogs").innerHTML=CIRCLES.map(c=>togBtn(c,newSel.has(c.k))).join("")}
+function zoneName(m){return m? (ZONES[m]?ZONES[m].name:""):"Не отмечено ни одного круга"}
+function renderItems(){
+  $("count").textContent=S.items.length;
+  $("items").innerHTML=S.items.map(it=>`<li class="item" data-id="${it.id}">
+    <input type="text" value="${esc(it.t)}" aria-label="Текст элемента" data-f="t">
+    <button type="button" class="ghost" data-del aria-label="Удалить элемент">✕</button>
+    <div class="meta">${CIRCLES.map(c=>togBtn(c,it.c.includes(c.k),true)).join("")}
+      ${it.ai?'<span class="ai-badge" title="Предложено ИИ">ИИ</span>':""}
+      <span class="zone-tag">${esc(zoneName(maskOf(it.c)))}</span></div></li>`).join("")
+    || `<li class="hint">Пока пусто. Добавьте первый элемент выше или попросите ИИ-модель предложить варианты.</li>`;
+}
+function renderZones(){
+  const groups={};for(const it of S.items){const m=maskOf(it.c);if(!m)continue;(groups[m]=groups[m]||[]).push(it)}
+  $("zones").innerHTML=ZONE_ORDER.filter(m=>m===15||groups[m]).map(m=>{
+    const L=groups[m]||[];const circles=CIRCLES.filter(c=>m&c.bit).map(c=>c.short).join(" + ");
+    return `<div class="zone${m===15?" center":""}"><h3>${esc(ZONES[m].name)} <em>${esc(circles)}</em></h3><p>${esc(ZONES[m].note)}</p>
+      ${L.length?`<ul>${L.map(i=>`<li>${esc(i.t)}</li>`).join("")}</ul>`:`<p>Пока здесь пусто. Ищите элементы, которые отмечены во всех четырёх кругах.</p>`}</div>`}).join("");
+}
+function renderDirs(){
+  const d=S.directions||[];$("dirsWrap").hidden=!d.length;
+  $("dirs").innerHTML=d.map(x=>`<li><b>${esc(x.title||"")}</b>${x.why?`<span>${esc(x.why)}</span>`:""}${x.first_step?`<span>Первый шаг: ${esc(x.first_step)}</span>`:""}</li>`).join("");
+}
+function renderLegend(){$("legend").innerHTML=CIRCLES.map(c=>`<span style="--cc:var(${c.v})"><i></i>${esc(c.name)}</span>`).join("")}
+function renderFields(){$("name").value=S.name;$("about").value=S.about;$("statement").value=S.statement;$("exampleBanner").hidden=!S.example}
+function renderAll(){renderFields();renderItems();renderZones();renderDiagram();renderDirs()}
+function changed(){S.example=false;$("exampleBanner").hidden=true;renderZones();renderDiagram();save()}
+
+/* ---------- events: data ---------- */
+$("name").addEventListener("input",e=>{S.name=e.target.value;changed()});
+$("about").addEventListener("input",e=>{S.about=e.target.value;S.example=false;$("exampleBanner").hidden=true;save()});
+$("statement").addEventListener("input",e=>{S.statement=e.target.value;S.example=false;$("exampleBanner").hidden=true;save()});
+$("newTogs").addEventListener("click",e=>{const b=e.target.closest(".tog");if(!b)return;const k=b.dataset.k;newSel.has(k)?newSel.delete(k):newSel.add(k);renderNewTogs()});
+function addItem(){
+  const t=$("newItem").value.trim();
+  if(!t){$("addHint").textContent="Введите текст элемента.";return}
+  if(!newSel.size){$("addHint").textContent="Отметьте хотя бы один круг.";return}
+  S.items.unshift({id:uid(),t,c:[...newSel],ai:false});$("newItem").value="";newSel.clear();$("addHint").textContent="";
+  renderNewTogs();renderItems();changed();$("newItem").focus();
+}
+$("btnAdd").addEventListener("click",addItem);
+$("newItem").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addItem()}});
+$("items").addEventListener("click",e=>{
+  const li=e.target.closest(".item");if(!li)return;const it=S.items.find(i=>i.id===li.dataset.id);if(!it)return;
+  if(e.target.closest("[data-del]")){S.items=S.items.filter(i=>i!==it);renderItems();changed();return}
+  const b=e.target.closest(".tog");if(b){const k=b.dataset.k;it.c=it.c.includes(k)?it.c.filter(x=>x!==k):[...it.c,k];
+    b.setAttribute("aria-pressed",it.c.includes(k));li.querySelector(".zone-tag").textContent=zoneName(maskOf(it.c));changed()}
+});
+$("items").addEventListener("input",e=>{const li=e.target.closest(".item");if(!li)return;const it=S.items.find(i=>i.id===li.dataset.id);if(it){it.t=e.target.value;changed()}});
+$("btnClear").addEventListener("click",()=>{const ai=S.ai;S=blank();S.ai=ai;renderAll();save();$("name").focus()});
+$("questions").innerHTML=CIRCLES.map(c=>`<div><b style="color:var(${c.v})">${esc(c.name)}</b><ul>${QUESTIONS[c.k].map(q=>`<li>${esc(q)}</li>`).join("")}</ul></div>`).join("");
+
+/* tabs */
+function tab(which){const ai=which==="ai";$("tabData").setAttribute("aria-selected",!ai);$("tabAi").setAttribute("aria-selected",ai);$("paneData").hidden=ai;$("paneAi").hidden=!ai}
+$("tabData").addEventListener("click",()=>tab("data"));$("tabAi").addEventListener("click",()=>tab("ai"));
+
+/* theme changes → redraw */
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderDiagram)}catch(e){}
+new MutationObserver(renderDiagram).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","class"]});
+
+/* ---------- export / import ---------- */
+const IN_ARTIFACT=!!(window.claude&&typeof window.claude.use==="function");
+let downloadsApi=null;
+async function saveFile(filename,data,type){
+  if(IN_ARTIFACT){
+    if(!downloadsApi){try{downloadsApi=await window.claude.use("downloads")}catch(e){}}
+    if(downloadsApi){try{await downloadsApi.save({filename,data});return true}catch(e){if(e&&e.code==="declined")return false;flash("Не удалось сохранить файл: "+(e&&e.message||e));return false}}
+    flash("Сохранение файлов недоступно в этом окне.");return false;
+  }
+  const blob=data instanceof Blob?data:new Blob([data],{type});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);return true;
+}
+function fname(ext){return "ikigai"+(S.name?"-"+S.name.replace(/[^\p{L}\p{N}]+/gu,"-").replace(/^-|-$/g,""):"")+"."+ext}
+$("btnSvg").addEventListener("click",()=>saveFile(fname("svg"),svgString(LIGHT,true),"image/svg+xml"));
+$("btnPng").addEventListener("click",()=>{
+  const svg=svgString(LIGHT,true);const img=new Image();const scale=2;
+  img.onload=()=>{const c=document.createElement("canvas");c.width=(W+56)*scale;c.height=(W+126)*scale;const x=c.getContext("2d");x.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>{if(b)saveFile(fname("png"),b,"image/png")},"image/png")};
+  img.onerror=()=>flash("Не удалось построить PNG.");
+  img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+});
+$("btnJson").addEventListener("click",()=>{const o=JSON.parse(JSON.stringify(S));delete o.example;saveFile(fname("json"),JSON.stringify(o,null,2),"application/json")});
+$("btnLoad").addEventListener("click",()=>$("fileIn").click());
+$("fileIn").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;
+  try{const o=JSON.parse(await f.text());const ai=S.ai;S=normalize(o);S.example=false;if(!o.ai)S.ai=ai;renderAll();renderAiFields();save();flash("Данные загружены.","ok")}
+  catch(err){flash("Файл не похож на сохранённые данные икигай (нужен .json).")}
+  e.target.value="";});
+function flash(msg,kind){const el=$("aiStatus");el.hidden=false;el.className="status "+(kind||"err");el.textContent=msg;if(kind==="ok")setTimeout(()=>{if(el.textContent===msg)el.hidden=true},4000);if(!$("paneAi").hidden)return;alertBar(msg,kind)}
+function alertBar(msg,kind){let b=$("toast");if(!b){b=document.createElement("div");b.id="toast";b.className="status";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;box-shadow:0 4px 18px rgba(0,0,0,.18);max-width:min(560px,calc(100vw - 32px))";document.body.appendChild(b)}
+  b.className="status "+(kind||"err");b.textContent=msg;b.hidden=false;clearTimeout(b._t);b._t=setTimeout(()=>b.hidden=true,4500)}
+
+/* ---------- AI ---------- */
+$("provider").innerHTML=PROVIDERS.filter(p=>IN_ARTIFACT||p.kind!=="builtin").map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+if(!IN_ARTIFACT&&S===undefined){}
+function prov(){return PROVIDERS.find(p=>p.id===$("provider").value)||PROVIDERS[1]}
+function renderAiFields(){
+  const ids=[...$("provider").options].map(o=>o.value);
+  if(!ids.includes(S.ai.provider))S.ai.provider=ids[0];
+  $("provider").value=S.ai.provider;const p=prov();
+  $("extFields").hidden=p.kind==="builtin";$("provHint").textContent=p.hint||"";
+  $("baseUrl").value=S.ai.base||p.base||"";$("model").value=S.ai.model||p.model||"";
+  $("fBase").hidden=p.kind==="anthropic";$("fKey").hidden=!!p.nokey;
+  let k="";try{k=localStorage.getItem(KEYSTORE+"."+p.id)||""}catch(e){}
+  $("apiKey").value=k;$("rememberKey").checked=!!k;
+  const note=$("artifactNote");
+  if(IN_ARTIFACT&&p.kind!=="builtin"){note.hidden=false;note.className="status";
+    note.innerHTML="Опубликованная страница не может обращаться к внешним API: браузер блокирует такие запросы. Чтобы работать со своей моделью, откройте автономную версию приложения (HTML-файл) в обычном браузере. " +
+      '<button type="button" id="btnStandalone" style="margin-top:8px">Скачать автономную версию</button>';
+    $("btnStandalone").addEventListener("click",downloadStandalone);}
+  else note.hidden=true;
+}
+async function downloadStandalone(){
+  try{const r=await fetch("ikigai-standalone.html");if(!r.ok)throw new Error(r.status);const t=await r.text();await saveFile("ikigai.html",t,"text/html")}
+  catch(e){flash("Не удалось получить автономную версию: "+(e.message||e))}
+}
+$("provider").addEventListener("change",()=>{S.ai.provider=$("provider").value;S.ai.base="";S.ai.model="";renderAiFields();save()});
+$("baseUrl").addEventListener("input",e=>{S.ai.base=e.target.value.trim();save()});
+$("model").addEventListener("input",e=>{S.ai.model=e.target.value.trim();save()});
+function storeKey(){const p=prov();try{if($("rememberKey").checked&&$("apiKey").value)localStorage.setItem(KEYSTORE+"."+p.id,$("apiKey").value);else localStorage.removeItem(KEYSTORE+"."+p.id)}catch(e){}}
+$("apiKey").addEventListener("input",storeKey);$("rememberKey").addEventListener("change",storeKey);
+
+const SYSTEM=`Ты внимательный карьерный коуч, работающий по методу икигай. Четыре круга: love (что человек любит), good (в чём он хорош), needs (что нужно миру), paid (за что ему могут платить). Отвечай только на русском языке и только валидным JSON без пояснений и без markdown.`;
+function profileText(){
+  return `Имя: ${S.name||"не указано"}\nО себе:\n${S.about||"(пусто)"}\n\nУже добавленные элементы (текст → круги):\n`+
+   (S.items.length?S.items.map(i=>`- ${i.t} → ${i.c.join(", ")||"нет"}`).join("\n"):"(нет)")+
+   (S.statement?`\n\nТекущая формулировка икигай: ${S.statement}`:"");
+}
+function promptFor(mode){
+  if(mode==="ping")return `Ответь JSON {"ok":true}`;
+  if(mode==="suggest")return profileText()+`\n\nЗадача: предложи 8–14 НОВЫХ элементов (не повторяй уже добавленные), опираясь на данные человека. Формулируй коротко, до 6 слов. Для каждого укажи все подходящие круги из love, good, needs, paid; честно ставь paid только там, где реально платят. Постарайся найти элементы на пересечениях. Также сформулируй икигай и 3 направления.\nФормат:\n{"items":[{"text":"…","circles":["love","good"]}],"ikigai":"1–2 предложения от первого лица","directions":[{"title":"…","why":"почему подходит","first_step":"конкретный шаг на эту неделю"}]}`;
+  return profileText()+`\n\nЗадача: по этим данным сформулируй икигай человека (1–2 предложения от первого лица, конкретно, без пафоса) и 3 направления, где сходятся все четыре круга.\nФормат:\n{"ikigai":"…","directions":[{"title":"…","why":"…","first_step":"…"}]}`;
+}
+function parseJSON(text){
+  let t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("Модель вернула ответ не в формате JSON.");
+  return JSON.parse(t.slice(a,b+1));
+}
+let sampleApi;
+async function callModel(mode){
+  const p=prov();const user=promptFor(mode);
+  if(p.kind==="builtin"){
+    if(sampleApi===undefined){try{sampleApi=await window.claude.use("sample")}catch(e){sampleApi=null}}
+    if(!sampleApi)throw new Error("Встроенный Claude недоступен в этом окне. Выберите другого поставщика.");
+    try{return await sampleApi.json(SYSTEM+"\n\n"+user,{cache:false})}
+    catch(e){if(e&&e.code==="not_granted")throw new Error("Доступ к встроенному Claude не разрешён.");if(e&&e.code==="rate_limited")throw new Error("Слишком много запросов. Попробуйте через минуту.");throw new Error((e&&e.message)||"Ошибка встроенного Claude.")}
+  }
+  const key=$("apiKey").value.trim();const model=$("model").value.trim();
+  if(!p.nokey&&!key)throw new Error("Введите API-ключ.");
+  if(!model)throw new Error("Укажите модель.");
+  let res;
+  try{
+    if(p.kind==="anthropic"){
+      res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+        body:JSON.stringify({model,max_tokens:2500,system:SYSTEM,messages:[{role:"user",content:user}]})});
+    }else{
+      const base=($("baseUrl").value.trim()||p.base).replace(/\/+$/,"");if(!base)throw new Error("Укажите адрес API.");
+      const h={"content-type":"application/json"};if(key)h.authorization="Bearer "+key;
+      res=await fetch(base+"/chat/completions",{method:"POST",headers:h,body:JSON.stringify({model,temperature:0.7,messages:[{role:"system",content:SYSTEM},{role:"user",content:user}]})});
+    }
+  }catch(e){
+    if(e.message&&!/fetch|network|load/i.test(e.message))throw e;
+    throw new Error(IN_ARTIFACT?"Запрос заблокирован: опубликованная страница не может обращаться к внешним API. Скачайте автономную версию или выберите встроенного Claude."
+      :"Не удалось связаться с сервером. Проверьте адрес API, интернет и настройки CORS (для Ollama нужен OLLAMA_ORIGINS=*).");
+  }
+  const txt=await res.text();
+  if(!res.ok){let m=txt;try{const j=JSON.parse(txt);m=(j.error&&(j.error.message||j.error))||j.message||txt}catch(e){}throw new Error(`Ошибка ${res.status}: ${String(m).slice(0,300)}`)}
+  const j=JSON.parse(txt);
+  const content=p.kind==="anthropic"?(j.content||[]).filter(c=>c.type==="text").map(c=>c.text).join(""):(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"";
+  return parseJSON(content);
+}
+function applyResult(r,mode){
+  let added=0;
+  if(mode==="suggest"&&Array.isArray(r.items)){
+    const have=new Set(S.items.map(i=>i.t.trim().toLowerCase()));
+    for(const x of r.items){const t=String(x&&x.text||"").trim();const c=(Array.isArray(x&&x.circles)?x.circles:[]).map(String).filter(k=>BY[k]);
+      if(!t||!c.length||have.has(t.toLowerCase()))continue;have.add(t.toLowerCase());S.items.push({id:uid(),t,c,ai:true});added++}
+  }
+  if(r.ikigai)S.statement=String(r.ikigai);
+  if(Array.isArray(r.directions))S.directions=r.directions.slice(0,5).map(d=>({title:String(d.title||""),why:String(d.why||""),first_step:String(d.first_step||"")}));
+  S.example=false;renderAll();save();return added;
+}
+async function run(mode,btn){
+  const st=$("aiStatus");const btns=["btnSuggest","btnStatement","btnTest"].map($);btns.forEach(b=>b.disabled=true);
+  const old=btn.innerHTML;btn.innerHTML='<span class="spin"></span> Думаю…';st.hidden=false;st.className="status";st.textContent="Отправляю данные модели…";
+  try{const r=await callModel(mode);
+    if(mode==="ping"){st.className="status ok";st.textContent="Связь есть, модель отвечает."}
+    else{const n=applyResult(r,mode);st.className="status ok";st.textContent=mode==="suggest"?`Готово. Новых элементов: ${n} (с меткой ИИ). Формулировка и направления обновлены.`:"Готово: формулировка и направления обновлены."}}
+  catch(e){st.className="status err";st.textContent=e.message||String(e)}
+  finally{btn.innerHTML=old;btns.forEach(b=>b.disabled=false)}
+}
+$("btnSuggest").addEventListener("click",e=>run("suggest",e.currentTarget));
+$("btnStatement").addEventListener("click",e=>run("statement",e.currentTarget));
+$("btnTest").addEventListener("click",e=>run("ping",e.currentTarget));
+
+/* ---------- boot ---------- */
+S=load();
+renderLegend();renderNewTogs();renderAll();renderAiFields();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(renderDiagram);
+})();
+</script>
+</body>
+</html>
